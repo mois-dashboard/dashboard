@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Taboola UA Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #F8F7F4; color: #1a1a1a; font-size: 14px; line-height: 1.6; }
+.page { max-width: 1080px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+/* client switcher */
+.client-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 1.75rem; padding-bottom: 1.25rem; border-bottom: 0.5px solid #ddd; flex-wrap: wrap; }
+.client-bar-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: #999; margin-right: 4px; }
+.client-btn { font-size: 13px; font-weight: 500; padding: 6px 16px; border-radius: 20px; border: 0.5px solid #ddd; background: #fff; color: #888; cursor: pointer; }
+.client-btn.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+.client-btn:hover:not(.active) { border-color: #aaa; color: #555; }
+
+/* header */
+.client-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.5rem; }
+.client-header h1 { font-size: 22px; font-weight: 500; margin-bottom: 3px; }
+.client-header p { font-size: 13px; color: #888; }
+.badge { font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: 20px; background: #E1F5EE; color: #085041; white-space: nowrap; }
+
+/* tabs */
+.tabs { display: flex; gap: 4px; margin-bottom: 1.5rem; border-bottom: 0.5px solid #e5e5e5; }
+.tab { font-size: 13px; font-weight: 500; padding: 8px 16px; border: none; background: none; color: #999; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab.active { color: #1a1a1a; border-bottom-color: #1D9E75; }
+.tab:hover:not(.active) { color: #555; }
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* metrics */
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+.metric { background: #fff; border: 0.5px solid #e5e5e5; border-radius: 10px; padding: 13px; }
+.metric-label { font-size: 10px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #999; margin-bottom: 4px; }
+.metric-value { font-size: 19px; font-weight: 500; color: #1a1a1a; line-height: 1.2; }
+
+/* kpi highlight */
+.kpi-highlight { background: #1a1a1a; border-color: #1a1a1a; }
+.kpi-highlight .metric-label { color: #888; }
+.kpi-highlight .metric-value { color: #fff; }
+
+/* cards */
+.card { background: #fff; border: 0.5px solid #e5e5e5; border-radius: 12px; padding: 1.1rem 1.25rem; margin-bottom: 1.25rem; }
+.card-title { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: #999; margin-bottom: 14px; }
+.chart-wrap { position: relative; height: 200px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1.25rem; }
+.prod-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+.prod-card { background: #fff; border: 0.5px solid #e5e5e5; border-radius: 12px; padding: 1rem 1.25rem; }
+.prod-name { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+.prod-os-row { display: flex; gap: 6px; margin-bottom: 12px; }
+.os-pill { font-size: 10px; font-weight: 500; padding: 2px 8px; border-radius: 20px; }
+.pill-android { background: #E1F5EE; color: #085041; }
+.pill-ios { background: #E6F1FB; color: #0C447C; }
+.prod-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.stat { background: #F8F7F4; border-radius: 6px; padding: 8px 10px; }
+.stat-label { font-size: 10px; color: #999; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
+.stat-value { font-size: 14px; font-weight: 500; color: #1a1a1a; }
+
+/* tables */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 600px; }
+th { text-align: left; font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; color: #999; padding: 0 8px 8px 0; border-bottom: 0.5px solid #e5e5e5; white-space: nowrap; }
+td { padding: 9px 8px 9px 0; border-bottom: 0.5px solid #f2f2f2; vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.pill { display: inline-block; font-size: 10px; font-weight: 500; padding: 1px 7px; border-radius: 10px; }
+.p-baba  { background: #EEEDFE; color: #3C3489; }
+.p-cc    { background: #E6F1FB; color: #0C447C; }
+.p-spree { background: #E1F5EE; color: #085041; }
+.p-andr  { background: #EAF3DE; color: #27500A; }
+.p-ios   { background: #FAEEDA; color: #633806; }
+.camp-name { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: #555; }
+.nil { color: #ccc; }
+.footer { font-size: 11px; color: #bbb; text-align: center; margin-top: 1.5rem; padding-top: 1rem; border-top: 0.5px solid #eee; }
+@media (max-width: 640px) { .two-col, .prod-grid { grid-template-columns: 1fr; } }
+@media print { body{background:#fff;} .tabs,.client-bar{display:none;} .panel{display:block!important;} }
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- CLIENT SWITCHER -->
+<div class="client-bar">
+  <span class="client-bar-label">Client</span>
+  <div id="client-buttons"></div>
+</div>
+
+<!-- HEADER -->
+<div class="client-header">
+  <div>
+    <h1 id="hdr-name"></h1>
+    <p id="hdr-date"></p>
+  </div>
+  <span class="badge">Taboola UA</span>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('overview',this)">Overview</button>
+  <button class="tab" onclick="switchTab('products',this)">By product</button>
+  <button class="tab" onclick="switchTab('campaigns',this)">By campaign</button>
+  <button class="tab" onclick="switchTab('topads',this)">Top ads</button>
+</div>
+
+<div class="panel active" id="panel-overview">
+  <div class="metrics" id="overview-metrics"></div>
+  <div class="two-col">
+    <div class="card"><div class="card-title">Daily spend</div><div class="chart-wrap"><canvas id="spendChart"></canvas></div></div>
+    <div class="card"><div class="card-title">Spend by product &mdash; daily stacked</div><div class="chart-wrap"><canvas id="prodSpendChart"></canvas></div></div>
+  </div>
+  <div class="two-col">
+    <div class="card"><div class="card-title" id="conv-chart-title">Daily conversions by type</div><div class="chart-wrap"><canvas id="convChart"></canvas></div></div>
+    <div class="card"><div class="card-title">Spend split by OS</div><div class="chart-wrap"><canvas id="osChart"></canvas></div></div>
+  </div>
+</div>
+
+<div class="panel" id="panel-products">
+  <div class="prod-grid" id="prod-cards"></div>
+  <div class="card">
+    <div class="card-title">Product x OS breakdown</div>
+    <div class="tbl-wrap"><table>
+      <thead><tr id="prodostbl-head"></tr></thead>
+      <tbody id="prod-os-body"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<div class="panel" id="panel-campaigns">
+  <div class="card">
+    <div class="card-title">All campaigns &mdash; period totals</div>
+    <div class="tbl-wrap"><table>
+      <thead><tr id="camptbl-head"></tr></thead>
+      <tbody id="camp-body"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<div class="panel" id="panel-topads">
+  <div id="topads-container"></div>
+</div>
+
+<div class="footer" id="footer-text"></div>
+</div>
+
+<script>
+/* =====================================================================
+   CLIENT CONFIG
+   To add a new client: copy one CLIENTS entry, paste below it,
+   and update every field. The dashboard renders everything from here.
+   ===================================================================== */
+var CLIENTS = [
+  {
+    name:    "Moonshot",
+    period:  "Mar 22 \u2013 Mar 28, 2026",
+    products: ["Baba","CC","Spree"],
+    productColors: { Baba:"#534AB7", CC:"#185FA5", Spree:"#0F6E56" },
+    productChartColors: { Baba:"#7F77DD", CC:"#378ADD", Spree:"#1D9E75" },
+    productPills: { Baba:"p-baba", CC:"p-cc", Spree:"p-spree" },
+
+    /* conversion definitions — label + which c-key to use */
+    convDefs: [
+      { key:"c0", label:"Clickouts" },
+      { key:"c1", label:"Signups"   },
+      { key:"c2", label:"Sales"     },
+      { key:"c3", label:"Q. Sales"  }
+    ],
+    /* which conversion is the primary KPI for CPA */
+    kpiConv: "c3",
+    kpiLabel: "Q. Sales",
+
+    labels: ["Mar 22","Mar 23","Mar 24","Mar 25","Mar 26","Mar 27","Mar 28"],
+    totals: {spent:22650.58,clicks:35171,impr:2372511,c0:5898,c1:1200,c2:47,c3:39},
+    dayTotals: [
+      {spent:3139.47,clicks:4786,impr:284846,c0:1010,c1:193,c2:9, c3:9},
+      {spent:3199.02,clicks:5003,impr:285530,c0:1063,c1:208,c2:7, c3:5},
+      {spent:3520.65,clicks:6084,impr:422335,c0:874, c1:193,c2:0, c3:0},
+      {spent:3281.96,clicks:5317,impr:340514,c0:838, c1:187,c2:10,c3:9},
+      {spent:3147.67,clicks:4646,impr:350048,c0:732, c1:166,c2:11,c3:8},
+      {spent:3159.27,clicks:4737,impr:345098,c0:682, c1:130,c2:4, c3:4},
+      {spent:3202.54,clicks:4598,impr:344140,c0:699, c1:123,c2:6, c3:4}
+    ],
+    prodDaily: {
+      Baba:  [1601.83,1537.14,1808.84,1788.11,1775.76,1774.99,1772.47],
+      CC:    [1537.64,1536.68,1522.07,1291.70,1177.87,1166.67,1155.19],
+      Spree: [0,      125.20, 189.74, 202.15, 194.04, 217.61, 274.88]
+    },
+    prodOS: [
+      {product:"Baba", os:"Android",spent:9104.60,clicks:10990,impr:556334,c0:2169,c1:500,c2:21,c3:16},
+      {product:"CC",   os:"Android",spent:7371.93,clicks:9132, impr:619724,c0:2343,c1:487,c2:14,c3:10},
+      {product:"Baba", os:"iOS",    spent:2954.54,clicks:7867, impr:550315,c0:686, c1:101,c2:6, c3:7},
+      {product:"CC",   os:"iOS",    spent:2015.89,clicks:4539, impr:514360,c0:457, c1:61, c2:1, c3:1},
+      {product:"Spree",os:"Android",spent:1203.62,clicks:2643, impr:131778,c0:243, c1:51, c2:5, c3:5}
+    ],
+    campaigns: [
+      {name:"Moonshot_Adept_BabaCasino_Android_WL_260226",        product:"Baba", os:"Android",spent:5207.04,clicks:6198,impr:219051,c0:1327,c1:327,c2:18,c3:14},
+      {name:"Moonshot_Adept_BabaCasino_iOS_Premium_090326",       product:"Baba", os:"iOS",    spent:2775.92,clicks:7635,impr:538053,c0:661, c1:101,c2:6, c3:7},
+      {name:"Moonshot_Adept_CC_Android_WL_260226",                product:"CC",   os:"Android",spent:2426.94,clicks:2821,impr:247326,c0:817, c1:153,c2:3, c3:2},
+      {name:"Moonshot_Adept_BabaCasino_Android_GreyTegna_190326", product:"Baba", os:"Android",spent:2404.40,clicks:3475,impr:145024,c0:658, c1:145,c2:3, c3:2},
+      {name:"Moonshot_Adept_CC_Android_Premium_110326",           product:"CC",   os:"Android",spent:2069.08,clicks:2265,impr:128370,c0:631, c1:143,c2:4, c3:4},
+      {name:"Moonshot_Adept_CC_iOS_WL_260226",                    product:"CC",   os:"iOS",    spent:2015.89,clicks:4539,impr:514360,c0:457, c1:61, c2:1, c3:1},
+      {name:"Moonshot_Adept_CC_Android_WL_Article_160326",        product:"CC",   os:"Android",spent:1724.40,clicks:2468,impr:158300,c0:508, c1:121,c2:4, c3:3},
+      {name:"Moonshot_Adept_BabaCasino_Android_WL_Ads_230326",    product:"Baba", os:"Android",spent:1493.16,clicks:1317,impr:192259,c0:184, c1:28, c2:0, c3:0},
+      {name:"Moonshot_Adept_Spree_Android_WL_220326",             product:"Spree",os:"Android",spent:1203.62,clicks:2643,impr:131778,c0:243, c1:51, c2:5, c3:5},
+      {name:"Moonshot_Adept_CC_Android_WL_GreyTegna_190326",      product:"CC",   os:"Android",spent:1151.51,clicks:1578,impr:85728, c0:387, c1:70, c2:3, c3:1},
+      {name:"Moonshot_Adept_BabaCasino_iOS_Premium_PredSU_160326",product:"Baba", os:"iOS",    spent:178.62, clicks:232, impr:12262, c0:25,  c1:0,  c2:0, c3:0}
+    ],
+    topAds: {
+      Baba: [
+        {id:"4246124177",os:"Android",campaign:"Moonshot_Adept_BabaCasino_Android_WL_260226",        spent:3774.14,clicks:5088,impr:166531,c0:984,c1:239,c2:15,c3:11},
+        {id:"4249417550",os:"iOS",    campaign:"Moonshot_Adept_BabaCasino_iOS_Premium_090326",        spent:2278.71,clicks:6355,impr:435109,c0:562,c1:89, c2:6, c3:7},
+        {id:"4252796690",os:"Android",campaign:"Moonshot_Adept_BabaCasino_Android_GreyTegna_190326", spent:1755.77,clicks:2809,impr:105675,c0:516,c1:126,c2:3, c3:2},
+        {id:"4246124180",os:"Android",campaign:"Moonshot_Adept_BabaCasino_Android_WL_260226",        spent:533.80, clicks:358, impr:11992, c0:115,c1:34, c2:2, c3:2},
+        {id:"4255111676",os:"Android",campaign:"Moonshot_Adept_BabaCasino_Android_WL_Ads_230326",    spent:368.82, clicks:350, impr:34139, c0:56, c1:3,  c2:0, c3:0}
+      ],
+      CC: [
+        {id:"4250043066",os:"Android",campaign:"Moonshot_Adept_CC_Android_Premium_110326",      spent:1202.30,clicks:1275,impr:58116, c0:368,c1:76,c2:3,c3:3},
+        {id:"4251327427",os:"iOS",    campaign:"Moonshot_Adept_CC_iOS_WL_260226",               spent:920.83, clicks:2135,impr:225776,c0:206,c1:34,c2:1,c3:1},
+        {id:"4254586054",os:"Android",campaign:"Moonshot_Adept_CC_Android_WL_260226",           spent:707.34, clicks:968, impr:75276, c0:252,c1:45,c2:1,c3:0},
+        {id:"4252796064",os:"Android",campaign:"Moonshot_Adept_CC_Android_WL_GreyTegna_190326", spent:523.04, clicks:755, impr:35552, c0:178,c1:35,c2:1,c3:0},
+        {id:"4245064059",os:"iOS",    campaign:"Moonshot_Adept_CC_iOS_WL_260226",               spent:469.23, clicks:1009,impr:131425,c0:98, c1:5, c2:0,c3:0}
+      ],
+      Spree: [
+        {id:"4254802693",os:"Android",campaign:"Moonshot_Adept_Spree_Android_WL_220326",spent:820.22,clicks:1902,impr:87731,c0:166,c1:33,c2:4,c3:4},
+        {id:"4254802692",os:"Android",campaign:"Moonshot_Adept_Spree_Android_WL_220326",spent:328.40,clicks:620, impr:35428,c0:62, c1:15,c2:1,c3:1},
+        {id:"4254802695",os:"Android",campaign:"Moonshot_Adept_Spree_Android_WL_220326",spent:44.70, clicks:97,  impr:5581, c0:9,  c1:1, c2:0,c3:0},
+        {id:"4254808601",os:"Android",campaign:"Moonshot_Adept_Spree_Android_WL_220326",spent:5.56,  clicks:12,  impr:1649, c0:4,  c1:1, c2:0,c3:0},
+        {id:"4254808693",os:"Android",campaign:"Moonshot_Adept_Spree_Android_WL_220326",spent:3.72,  clicks:8,   impr:762,  c0:1,  c1:1, c2:0,c3:0}
+      ]
+    }
+  }
+  /* ADD NEW CLIENT HERE — copy the block above, paste below this comment, update values */
+];
+
+/* =====================================================================
+   RENDERING ENGINE — never needs editing
+   ===================================================================== */
+var fc = function(v){ return "$"+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); };
+var fn = function(v){ return Math.round(v).toLocaleString("en-US"); };
+var fp = function(v){ return v.toFixed(2)+"%"; };
+var calcCTR = function(c,i){ return i>0 ? c/i*100 : 0; };
+var calcCPC = function(s,c){ return c>0 ? s/c : 0; };
+var osPillClass = { Android:"p-andr", iOS:"p-ios" };
+
+var currentClientIdx = 0;
+var charts = {};
+
+function switchTab(id, btn) {
+  document.querySelectorAll(".panel").forEach(function(p){ p.classList.remove("active"); });
+  document.querySelectorAll(".tab").forEach(function(b){ b.classList.remove("active"); });
+  document.getElementById("panel-"+id).classList.add("active");
+  btn.classList.add("active");
+}
+
+function switchClient(idx) {
+  currentClientIdx = idx;
+  document.querySelectorAll(".client-btn").forEach(function(b,i){
+    b.classList.toggle("active", i===idx);
+  });
+  /* reset to overview tab */
+  document.querySelectorAll(".panel").forEach(function(p){ p.classList.remove("active"); });
+  document.querySelectorAll(".tab").forEach(function(b){ b.classList.remove("active"); });
+  document.getElementById("panel-overview").classList.add("active");
+  document.querySelectorAll(".tab")[0].classList.add("active");
+  renderClient(CLIENTS[idx]);
+}
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+function renderClient(cl) {
+  var t = cl.totals;
+  var kpi = cl.kpiConv;
+
+  /* header */
+  document.getElementById("hdr-name").textContent = cl.name;
+  document.getElementById("hdr-date").textContent = cl.period + " \u00b7 Ad ID level";
+  document.getElementById("footer-text").textContent = "Generated by Cowork \u00b7 Taboola UA \u00b7 " + cl.name + " \u00b7 " + cl.period;
+
+  /* overview metrics */
+  var mg = document.getElementById("overview-metrics");
+  mg.innerHTML = "";
+  var kpiVal = t[kpi] > 0 ? fc(t.spent/t[kpi]) : "";
+  var metricDefs = [
+    ["Spend",       fc(t.spent),  false],
+    ["Impressions", fn(t.impr),   false],
+    ["Clicks",      fn(t.clicks), false],
+    ["CTR",         fp(calcCTR(t.clicks,t.impr)), false],
+    ["CPC",         fc(calcCPC(t.spent,t.clicks)), false]
+  ];
+  cl.convDefs.forEach(function(cd){
+    metricDefs.push([cd.label, fn(t[cd.key]), false]);
+  });
+  metricDefs.push(["CPA ("+cl.kpiLabel+")", kpiVal, true]);
+  metricDefs.forEach(function(d){
+    var el = document.createElement("div");
+    el.className = "metric" + (d[2] ? " kpi-highlight" : "");
+    el.innerHTML = "<div class=\"metric-label\">"+d[0]+"</div><div class=\"metric-value\">"+d[1]+"</div>";
+    mg.appendChild(el);
+  });
+
+  /* conv chart title */
+  document.getElementById("conv-chart-title").textContent = "Daily " + cl.convDefs.map(function(c){return c.label.toLowerCase();}).join(", ");
+
+  /* product cards */
+  var pt = {};
+  cl.prodOS.forEach(function(r){
+    if(!pt[r.product]) pt[r.product]={spent:0,clicks:0,impr:0,oses:[]};
+    cl.convDefs.forEach(function(cd){ if(!pt[r.product][cd.key]) pt[r.product][cd.key]=0; pt[r.product][cd.key]+=r[cd.key]; });
+    pt[r.product].spent+=r.spent; pt[r.product].clicks+=r.clicks; pt[r.product].impr+=r.impr;
+    pt[r.product].oses.push(r.os);
+  });
+  var pc = document.getElementById("prod-cards");
+  pc.innerHTML = "";
+  cl.products.forEach(function(prod){
+    var p = pt[prod]; if(!p) return;
+    var osSet=[];
+    p.oses.forEach(function(o){ if(osSet.indexOf(o)<0) osSet.push(o); });
+    var pills = osSet.map(function(o){
+      return "<span class=\"os-pill "+(o==="iOS"?"pill-ios":"pill-android")+"\">"+o+"</span>";
+    }).join("");
+    var cpas = p[kpi]>0 ? fc(p.spent/p[kpi]) : "\u2014";
+    var statsHtml =
+      "<div class=\"stat\"><div class=\"stat-label\">Spend</div><div class=\"stat-value\">"+fc(p.spent)+"</div></div>"+
+      "<div class=\"stat\"><div class=\"stat-label\">Clicks</div><div class=\"stat-value\">"+fn(p.clicks)+"</div></div>"+
+      "<div class=\"stat\"><div class=\"stat-label\">CTR</div><div class=\"stat-value\">"+fp(calcCTR(p.clicks,p.impr))+"</div></div>"+
+      "<div class=\"stat\"><div class=\"stat-label\">CPC</div><div class=\"stat-value\">"+fc(calcCPC(p.spent,p.clicks))+"</div></div>";
+    cl.convDefs.forEach(function(cd){
+      statsHtml += "<div class=\"stat\"><div class=\"stat-label\">"+cd.label+"</div><div class=\"stat-value\">"+fn(p[cd.key]||0)+"</div></div>";
+    });
+    statsHtml += "<div class=\"stat\"><div class=\"stat-label\">CPA ("+cl.kpiLabel+")</div><div class=\"stat-value\">"+cpas+"</div></div>";
+    pc.innerHTML += "<div class=\"prod-card\">"+
+      "<div class=\"prod-name\" style=\"color:"+cl.productColors[prod]+"\">"+prod+"</div>"+
+      "<div class=\"prod-os-row\">"+pills+"</div>"+
+      "<div class=\"prod-stats\">"+statsHtml+"</div></div>";
+  });
+
+  /* dynamic table headers */
+  var convHeads = cl.convDefs.map(function(cd){ return "<th class=\"num\">"+cd.label+"</th>"; }).join("");
+  var baseHeads = "<th>Product</th><th>OS</th><th class=\"num\">Spend</th><th class=\"num\">Clicks</th><th class=\"num\">CTR</th><th class=\"num\">CPC</th>";
+  document.getElementById("prodostbl-head").innerHTML = baseHeads + convHeads + "<th class=\"num\">CPA ("+cl.kpiLabel+")</th>";
+  document.getElementById("camptbl-head").innerHTML = "<th>Campaign</th>" + baseHeads + convHeads + "<th class=\"num\">CPA ("+cl.kpiLabel+")</th>";
+
+  /* product x OS table */
+  var pb = document.getElementById("prod-os-body");
+  pb.innerHTML = "";
+  cl.prodOS.forEach(function(r){
+    var cpas = r[kpi]>0 ? fc(r.spent/r[kpi]) : "<span class=\"nil\">\u2014</span>";
+    var convCells = cl.convDefs.map(function(cd){ return "<td class=\"num\">"+fn(r[cd.key]||0)+"</td>"; }).join("");
+    pb.innerHTML += "<tr>"+
+      "<td><span class=\"pill "+cl.productPills[r.product]+"\">"+r.product+"</span></td>"+
+      "<td><span class=\"pill "+osPillClass[r.os]+"\">"+r.os+"</span></td>"+
+      "<td class=\"num\">"+fc(r.spent)+"</td>"+
+      "<td class=\"num\">"+fn(r.clicks)+"</td>"+
+      "<td class=\"num\">"+fp(calcCTR(r.clicks,r.impr))+"</td>"+
+      "<td class=\"num\">"+fc(calcCPC(r.spent,r.clicks))+"</td>"+
+      convCells+
+      "<td class=\"num\">"+cpas+"</td></tr>";
+  });
+
+  /* campaigns table */
+  var cb = document.getElementById("camp-body");
+  cb.innerHTML = "";
+  cl.campaigns.forEach(function(r){
+    var cpas = r[kpi]>0 ? fc(r.spent/r[kpi]) : "<span class=\"nil\">\u2014</span>";
+    var convCells = cl.convDefs.map(function(cd){ return "<td class=\"num\">"+fn(r[cd.key]||0)+"</td>"; }).join("");
+    cb.innerHTML += "<tr>"+
+      "<td><span class=\"camp-name\" title=\""+r.name+"\">"+r.name+"</span></td>"+
+      "<td><span class=\"pill "+cl.productPills[r.product]+"\">"+r.product+"</span></td>"+
+      "<td><span class=\"pill "+osPillClass[r.os]+"\">"+r.os+"</span></td>"+
+      "<td class=\"num\">"+fc(r.spent)+"</td>"+
+      "<td class=\"num\">"+fn(r.clicks)+"</td>"+
+      "<td class=\"num\">"+fp(calcCTR(r.clicks,r.impr))+"</td>"+
+      "<td class=\"num\">"+fc(calcCPC(r.spent,r.clicks))+"</td>"+
+      convCells+
+      "<td class=\"num\">"+cpas+"</td></tr>";
+  });
+
+  /* top ads */
+  var tac = document.getElementById("topads-container");
+  tac.innerHTML = "";
+  cl.products.forEach(function(prod){
+    if(!cl.topAds[prod]) return;
+    var convHeadsAd = cl.convDefs.map(function(cd){ return "<th class=\"num\">"+cd.label+"</th>"; }).join("");
+    var rows = cl.topAds[prod].map(function(r){
+      var cpas = r[kpi]>0 ? fc(r.spent/r[kpi]) : "<span class=\"nil\">\u2014</span>";
+      var convCells = cl.convDefs.map(function(cd){ return "<td class=\"num\">"+fn(r[cd.key]||0)+"</td>"; }).join("");
+      var campShort = r.campaign.replace(cl.name+"_Adept_","").replace(cl.name+"_","");
+      return "<tr>"+
+        "<td style=\"font-family:monospace;font-size:11px;color:#555;\">"+r.id+"</td>"+
+        "<td><span class=\"pill "+osPillClass[r.os]+"\">"+r.os+"</span></td>"+
+        "<td><span class=\"camp-name\" title=\""+r.campaign+"\">"+campShort+"</span></td>"+
+        "<td class=\"num\">"+fc(r.spent)+"</td>"+
+        "<td class=\"num\">"+fn(r.clicks)+"</td>"+
+        "<td class=\"num\">"+fp(calcCTR(r.clicks,r.impr))+"</td>"+
+        "<td class=\"num\">"+fc(calcCPC(r.spent,r.clicks))+"</td>"+
+        convCells+
+        "<td class=\"num\">"+cpas+"</td></tr>";
+    }).join("");
+    tac.innerHTML += "<div class=\"card\" style=\"margin-bottom:1.25rem;\">"+
+      "<div class=\"card-title\" style=\"color:"+cl.productColors[prod]+"\">"+prod+" \u2014 top 5 ads by spend</div>"+
+      "<div class=\"tbl-wrap\"><table><thead><tr>"+
+      "<th>Ad ID</th><th>OS</th><th>Campaign</th>"+
+      "<th class=\"num\">Spend</th><th class=\"num\">Clicks</th><th class=\"num\">CTR</th><th class=\"num\">CPC</th>"+
+      convHeadsAd+"<th class=\"num\">CPA ("+cl.kpiLabel+")</th>"+
+      "</tr></thead><tbody>"+rows+"</tbody></table></div></div>";
+  });
+
+  /* charts */
+  var gc = "rgba(0,0,0,0.04)";
+  var ax = {font:{size:10},color:"#aaa"};
+  var convColors = ["#378ADD","#7F77DD","#1D9E75","#EF9F27","#D85A30"];
+
+  destroyChart("spendChart");
+  charts["spendChart"] = new Chart(document.getElementById("spendChart"),{
+    type:"bar",
+    data:{labels:cl.labels,datasets:[{
+      data:cl.dayTotals.map(function(d){return d.spent;}),
+      backgroundColor:"#1D9E75",borderRadius:4,borderSkipped:false
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:gc},ticks:ax},y:{grid:{color:gc},ticks:{font:{size:10},color:"#aaa",callback:function(v){return "$"+v.toLocaleString();}}}}
+    }
+  });
+
+  destroyChart("prodSpendChart");
+  var prodDatasets = cl.products.map(function(prod){
+    return {label:prod,data:cl.prodDaily[prod]||[],backgroundColor:cl.productChartColors[prod],borderRadius:3,borderSkipped:false,stack:"s"};
+  });
+  charts["prodSpendChart"] = new Chart(document.getElementById("prodSpendChart"),{
+    type:"bar",
+    data:{labels:cl.labels,datasets:prodDatasets},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{font:{size:10},color:"#888",boxWidth:10}}},
+      scales:{x:{grid:{color:gc},ticks:ax,stacked:true},y:{grid:{color:gc},ticks:{font:{size:10},color:"#aaa",callback:function(v){return "$"+v.toLocaleString();}},stacked:true}}
+    }
+  });
+
+  destroyChart("convChart");
+  var convDatasets = cl.convDefs.map(function(cd,i){
+    return {label:cd.label,data:cl.dayTotals.map(function(d){return d[cd.key];}),
+      borderColor:convColors[i%convColors.length],backgroundColor:convColors[i%convColors.length].replace(")",",0.06)").replace("rgb","rgba"),
+      borderWidth:2,pointRadius:3,tension:0.35};
+  });
+  charts["convChart"] = new Chart(document.getElementById("convChart"),{
+    type:"line",
+    data:{labels:cl.labels,datasets:convDatasets},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{font:{size:10},color:"#888",boxWidth:10}}},
+      scales:{x:{grid:{color:gc},ticks:ax},y:{grid:{color:gc},ticks:ax}}
+    }
+  });
+
+  destroyChart("osChart");
+  var osSpend = {};
+  cl.prodOS.forEach(function(r){ osSpend[r.os]=(osSpend[r.os]||0)+r.spent; });
+  var osLabels = Object.keys(osSpend);
+  var osVals   = osLabels.map(function(k){return osSpend[k];});
+  var osBgColors = ["#1D9E75","#378ADD","#7F77DD","#EF9F27"];
+  charts["osChart"] = new Chart(document.getElementById("osChart"),{
+    type:"doughnut",
+    data:{labels:osLabels,datasets:[{data:osVals,backgroundColor:osBgColors.slice(0,osLabels.length),borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:"bottom",
+        labels:{font:{size:11},color:"#888",boxWidth:12,
+          generateLabels:function(chart){
+            return chart.data.labels.map(function(l,i){
+              var val=chart.data.datasets[0].data[i].toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+              return {text:l+"  $"+val,fillStyle:chart.data.datasets[0].backgroundColor[i],hidden:false,index:i};
+            });
+          }
+        }
+      }},
+      cutout:"65%"
+    }
+  });
+}
+
+/* build client switcher buttons */
+var btnContainer = document.getElementById("client-buttons");
+btnContainer.style.display = "flex";
+btnContainer.style.gap = "8px";
+CLIENTS.forEach(function(cl, i){
+  var btn = document.createElement("button");
+  btn.className = "client-btn" + (i===0?" active":"");
+  btn.textContent = cl.name;
+  btn.onclick = (function(idx){ return function(){ switchClient(idx); }; })(i);
+  btnContainer.appendChild(btn);
+});
+
+/* initial render */
+renderClient(CLIENTS[0]);
+</script>
+</body>
+</html>
